@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>North Pole Logistics</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --night1:#0A1A33; --night2:#123766; --gold:#F6C453; --gold2:#FFE29A; --red:#D1263B; --red2:#9E1528;
+  --pine:#1F6B45; --pine2:#164D32; --cream:#FFF8EC; --ink:#1D2433; --muted:#6B6F7A; --line:#E9DFCB;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+html{background:#0A1A33}
+body{font-family:"Nunito",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);
+  background:radial-gradient(ellipse at 50% -10%,#2A5A9B 0%,var(--night2) 35%,var(--night1) 75%) fixed;overflow-x:hidden}
+button{font:inherit;color:inherit;cursor:pointer;border:0}
+#snow{position:fixed;inset:0;pointer-events:none;z-index:0}
+.app{position:relative;z-index:1;max-width:480px;margin:0 auto;min-height:100vh;padding:12px 14px 28px;display:flex;flex-direction:column}
+
+/* HUD */
+.hud{position:sticky;top:0;z-index:5;padding-top:4px;margin:0 -2px 12px}
+.hudin{background:rgba(10,26,51,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(246,196,83,.35);border-radius:18px;padding:10px 12px 9px;color:#fff}
+.hrow{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;font-size:13px}
+.hrow b{color:var(--gold);font-weight:800}
+.meters{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.m{position:relative}
+.m .ic{font-size:17px;line-height:1;display:flex;align-items:center;gap:4px}
+.m .ic small{font-size:11px;font-weight:700;color:#C9D6EA}
+.bar{height:7px;border-radius:99px;background:rgba(255,255,255,.15);overflow:hidden;margin-top:5px}
+.bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--gold),var(--gold2));transition:width .6s cubic-bezier(.3,1.4,.5,1)}
+.m.low .bar i{background:linear-gradient(90deg,#FF5A6E,var(--red))}
+.m .fl{position:absolute;right:0;top:-6px;font-size:12px;font-weight:800;opacity:0;pointer-events:none}
+.m .fl.up{color:#7CF2A6;animation:fl 1.2s ease-out}
+.m .fl.dn{color:#FF8A97;animation:fl 1.2s ease-out}
+@keyframes fl{0%{opacity:0;transform:translateY(6px)}20%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
+
+/* cards */
+.screen{flex:1;display:flex;flex-direction:column;gap:12px;animation:in .45s ease-out}
+@keyframes in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.card{background:var(--cream);border-radius:20px;padding:16px;box-shadow:0 14px 30px -14px rgba(0,0,0,.6);position:relative}
+.card.ribbon::before{content:"";position:absolute;left:0;right:0;top:0;height:8px;border-radius:20px 20px 0 0;background:repeating-linear-gradient(-45deg,var(--red) 0 10px,#fff 10px 20px)}
+.stage{display:inline-flex;align-items:center;gap:6px;background:var(--pine);color:#fff;font-size:12px;font-weight:800;border-radius:99px;padding:4px 11px;letter-spacing:.02em;align-self:flex-start}
+.stage.red{background:var(--red)}
+.stage.gold{background:var(--gold);color:var(--ink)}
+
+/* chat message */
+.msghead{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.av{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:26px;flex:0 0 auto;box-shadow:inset 0 -3px 0 rgba(0,0,0,.12)}
+.who b{display:block;font-size:16px}
+.who span{font-size:12.5px;color:var(--muted)}
+.time{margin-left:auto;font-size:12px;color:var(--muted)}
+.bubble{background:#fff;border:1px solid var(--line);border-radius:4px 18px 18px 18px;padding:12px 14px;font-size:16px;line-height:1.5}
+.bubble p{margin:0 0 .55em}.bubble p:last-child{margin:0}
+.subj{font-weight:800;font-size:14px;color:var(--red2);margin-bottom:6px}
+
+/* choices */
+.qlabel{color:#E8EEF8;font-weight:800;font-size:14px;margin:4px 2px -2px}
+.choices{display:flex;flex-direction:column;gap:9px}
+.ch{background:#fff;border-radius:16px;padding:13px 14px;text-align:left;font-size:15.5px;line-height:1.4;font-weight:600;display:flex;gap:11px;align-items:flex-start;box-shadow:0 6px 0 #C9B993, 0 10px 20px -10px rgba(0,0,0,.5);transition:transform .08s, box-shadow .08s}
+.ch:active{transform:translateY(4px);box-shadow:0 2px 0 #C9B993}
+.ch .k{flex:0 0 auto;width:28px;height:28px;border-radius:9px;background:var(--red);color:#fff;display:grid;place-items:center;font-weight:800;font-size:14px}
+.ch:nth-child(2) .k{background:var(--pine)}.ch:nth-child(3) .k{background:#C98A12}
+
+/* outcome */
+.outcome{font-size:16px;line-height:1.5}
+.deltas{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.dl{font-size:13px;font-weight:800;border-radius:99px;padding:4px 10px;background:#EFE6D2}
+.dl.up{background:#DDF4E6;color:#17663B}.dl.dn{background:#FBE1E4;color:#A11A2C}
+.big{background:linear-gradient(180deg,var(--red),var(--red2));color:#fff;border-radius:16px;padding:15px;font-weight:800;font-size:17px;box-shadow:0 6px 0 #6E0E1C,0 12px 22px -10px rgba(0,0,0,.6);transition:transform .08s,box-shadow .08s}
+.big:active{transform:translateY(4px);box-shadow:0 2px 0 #6E0E1C}
+.big.green{background:linear-gradient(180deg,#2C8A5B,var(--pine2));box-shadow:0 6px 0 #0E3020,0 12px 22px -10px rgba(0,0,0,.6)}
+.ghost{background:transparent;color:#DCE6F5;font-weight:700;font-size:14px;padding:8px;text-decoration:underline}
+
+/* title */
+.title{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;gap:16px;color:#fff;padding:10px 0}
+.title .logo{font-size:64px;filter:drop-shadow(0 6px 14px rgba(0,0,0,.4))}
+.title h1{font-family:"Mountains of Christmas",Georgia,serif;font-size:46px;line-height:1;margin:0;color:var(--gold);text-shadow:0 3px 0 var(--red2),0 8px 20px rgba(0,0,0,.4)}
+.title .sub{font-size:16px;color:#DCE6F5;margin:0 10px}
+.title .tag{font-size:13px;color:var(--gold2);font-weight:700;letter-spacing:.04em}
+.memo{text-align:left;font-size:15.5px;line-height:1.55}
+.memo .from{font-size:12.5px;color:var(--muted);border-bottom:1px dashed var(--line);padding-bottom:8px;margin-bottom:10px}
+.memo .sig{font-family:"Mountains of Christmas",Georgia,serif;font-size:24px;color:var(--red2)}
+.legend{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;font-size:13.5px}
+.legend div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:7px 9px}
+.legend b{display:block;font-size:14px}
+
+/* ending */
+.ending{text-align:center}
+.ending .em{font-size:64px;line-height:1.1}
+.ending h2{font-family:"Mountains of Christmas",Georgia,serif;font-size:36px;margin:6px 0 4px;color:var(--red2);line-height:1.05}
+.ending p{font-size:16px;line-height:1.5;margin:8px 0}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:14px;padding:9px}
+.kpi b{display:block;font-size:22px}
+.kpi span{font-size:12px;color:var(--muted);font-weight:700}
+.decisions{text-align:left;font-size:13.5px;color:#3A4152;margin-top:12px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.decisions ol{margin:4px 0 0;padding-left:18px}
+.decisions li{margin:3px 0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:12px;padding:10px 16px;font-size:14px;z-index:20;opacity:0;transition:opacity .3s}
+.toast.show{opacity:1}
+.lights{display:flex;justify-content:center;gap:14px;margin:-4px 0 2px}
+.lights i{width:10px;height:14px;border-radius:50% 50% 45% 45%;display:block;animation:blink 1.6s infinite}
+.lights i:nth-child(4n+1){background:#FF5A6E}.lights i:nth-child(4n+2){background:var(--gold);animation-delay:.4s}.lights i:nth-child(4n+3){background:#5FE39A;animation-delay:.8s}.lights i:nth-child(4n){background:#6CB8FF;animation-delay:1.2s}
+@keyframes blink{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.screen,.lights i,.m .fl{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<div class="app">
+  <div class="hud" id="hud" hidden>
+    <div class="hudin">
+      <div class="hrow"><span>🎄 Santa Claus Inc.</span><span>Day <b id="dayN">1</b> · <b id="daysLeft">24</b> days to Christmas</span></div>
+      <div class="meters">
+        <div class="m" id="m_d"><div class="ic">🎁<small>Delivery</small></div><div class="bar"><i></i></div><span class="fl"></span></div>
+        <div class="m" id="m_b"><div class="ic">💰<small>Budget</small></div><div class="bar"><i></i></div><span class="fl"></span></div>
+        <div class="m" id="m_m"><div class="ic">😊<small>Morale</small></div><div class="bar"><i></i></div><span class="fl"></span></div>
+        <div class="m" id="m_t"><div class="ic">⏰<small>Time</small></div><div class="bar"><i></i></div><span class="fl"></span></div>
+      </div>
+    </div>
+  </div>
+  <div id="view" style="flex:1;display:flex;flex-direction:column"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================= Telegram ================= */
+const TG=window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.initData!==undefined?window.Telegram.WebApp:null;
+if(TG){try{TG.ready();TG.expand();TG.setHeaderColor&&TG.setHeaderColor("#0A1A33");TG.setBackgroundColor&&TG.setBackgroundColor("#0A1A33")}catch(e){}}
+const haptic=(t)=>{try{if(!TG||!TG.HapticFeedback)return;if(t==="ok"||t==="error"||t==="warning")TG.HapticFeedback.notificationOccurred(t==="ok"?"success":t);else TG.HapticFeedback.impactOccurred(t||"light")}catch(e){}};
+
+/* ================= People ================= */
+const P={
+ santa:{n:"Santa Claus",r:"CEO",e:"🎅",c:"#FBE1E4"},
+ mrs:{n:"Mrs Claus",r:"CFO",e:"👵",c:"#FCE8D0"},
+ holly:{n:"Holly",r:"Head of Procurement",e:"🧝‍♀️",c:"#DDF4E6"},
+ pepper:{n:"Pepper",r:"Elf Union Representative",e:"🧝",c:"#DDF4E6"},
+ jingle:{n:"Jingle",r:"Intern",e:"🔔",c:"#FFF1C9"},
+ frost:{n:"Mr Frost",r:"Warehouse Manager",e:"⛄",c:"#E2EEFB"},
+ rudolph:{n:"Rudolph",r:"Head of Logistics",e:"🦌",c:"#F6E3D3"},
+ blitzen:{n:"Blitzen",r:"Last-Mile Delivery Lead",e:"🛷",c:"#E2EEFB"},
+ grinch:{n:"Grinch & Partners",r:"Consulting",e:"💚",c:"#D9F2C9"}
+};
+
+/* ================= Story =================
+ each option: [text, outcome, {d,b,m,t}, flag] */
+const MAIN=[
+ {id:"proc",stage:"Stage 1 · Procurement",from:"holly",subj:"URGENT: wrapping paper",
+  msg:["Bad news, boss. Our wrapping paper supplier, <b>Shiny Paper Ltd</b>, has just sent us a new quote. Prices are up <b>300%</b>. They say it's “peak season”.","We need 40 million rolls by Friday. What should I do?"],
+  opts:[
+   ["Negotiate: offer them a three-year contract in exchange for a better price.","After four hours and eleven cups of cocoa, Shiny Paper agrees to a 50% increase instead of 300%. Holly calls you “an absolute legend”.",{b:-10,m:5,t:-1}],
+   ["Switch suppliers: Grinch & Partners are offering paper “at zero cost”.","Free paper! The contract is 64 pages long, but who reads contracts at Christmas? Holly looks a little worried.",{b:10},"grinchPaper"],
+   ["Go paperless: wrap the presents in old newspapers. Very sustainable!","Your press release about an “eco-friendly packaging strategy” goes viral. Children are slightly less excited about unwrapping the <i>Financial Times</i>.",{b:5,d:-5}]]},
+ {id:"strike",stage:"Stage 2 · Production",from:"pepper",subj:"Official notice from the Elf Union",
+  msg:["I'm writing on behalf of <b>50,000 elves</b>. We have been working 16-hour shifts since July.","From tomorrow we are <b>on strike</b> until management agrees to two things: cookies on every shift and a proper work-life balance.","No cookies, no toys. Sorry, not sorry."],
+  opts:[
+   ["Introduce a cookie-based bonus scheme: one cookie for every finished toy.","Productivity goes up by 40%. So does sugar consumption. The dentist elf is now fully booked until 2031.",{d:10,b:-10,m:15}],
+   ["Hire temporary snowmen to replace the striking elves.","The snowmen work hard, but they melt next to the toy ovens. HR is now dealing with 3,000 puddles and one very angry union.",{d:-10,b:-5,m:-15}],
+   ["Reply: “Let's schedule a meeting to discuss this in January.”","The elves don't find this funny. Production stops for three days, and someone writes “COO = GRINCH” on the wall of the canteen.",{t:-3,m:-20,d:-5}]]},
+ {id:"qc",stage:"Stage 3 · Quality control",from:"jingle",subj:"small problem (maybe)",
+  msg:["Um, hi! Small problem. Last night I updated the software of our talking teddy bears.","Now, instead of “I love you”, they say <b>“Bah, humbug!”</b> There are 2 million of them.","In my defence, nobody told me not to. 😬"],
+  opts:[
+   ["Recall the whole batch and fix the software before shipping.","It takes a few days and a lot of patience, but the bears are back to normal. Jingle is officially banned from the server room.",{t:-3,b:-10,d:5}],
+   ["Rebrand them as “Grumpy Bear: the honest toy for teenagers”.","Surprisingly, teenagers love it. It's the hottest product of the season, and the marketing team asks for your autograph.",{d:5,b:10,m:5}],
+   ["Ship them anyway. Kids won't notice.","Kids notice. Parents notice. Customer service receives 800,000 complaints in the first hour.",{d:-10,m:-10}]]},
+ {id:"inv",stage:"Stage 4 · Inventory",from:"frost",subj:"Stock levels: please read",
+  msg:["Boss, we have a stock problem. After one viral TikTok, every child in the world has changed their wish list to <b>“rubber duck”</b>.","We have 2 million ducks in stock and orders for 900 million. Meanwhile, nobody wants the 300 million bicycles we have already produced.","Our demand forecast was… optimistic."],
+  opts:[
+   ["Increase duck production to 900 million immediately!","By the time the ducks are ready, the trend is over: children now want “anything purple”. The warehouse is full of ducks. This is the bullwhip effect, and it hurts.",{d:-5,b:-15},"ducks"],
+   ["Wait a day and check the real orders before you change production.","Smart. The duck panic calms down, and you only produce what children really ordered. The analytics elves are impressed.",{t:-1,d:10}],
+   ["Send every child a rubber duck AND a bicycle. Problem solved.","Very generous! Mrs Claus, the CFO, has stopped answering your messages.",{d:10,b:-25}]]},
+ {id:"fleet",stage:"Stage 5 · Logistics",from:"rudolph",subj:"THIS IS A DISASTER",
+  msg:["This is a disaster. A <b>DISASTER</b>. My nose has burnt out.","Without it, the fleet can't fly in fog, and the weather forecast for Christmas Eve is… fog everywhere.","Also, Comet and Vixen refuse to work night shifts. We have a serious bottleneck here."],
+  opts:[
+   ["Install LED headlights on every reindeer.","The reindeer now look like a very expensive car commercial, and they can fly in any weather. Rudolph is quietly jealous.",{b:-15,d:15}],
+   ["Outsource the last part of the route to delivery drones.","Fast and cheap, but 3% of presents end up on roofs, in trees and in one very surprised Norwegian lake.",{d:5,b:-5,m:-5}],
+   ["Optimise the route: deliver to the foggiest countries first, before the fog arrives.","Brilliant planning! Lead time goes down by six hours. Rudolph cries tears of joy.",{t:-2,d:10,m:5}]]},
+ {id:"leak",stage:"Stage 6 · Compliance",from:"mrs",subj:"PR crisis",
+  msg:["We have a PR crisis. Someone has <b>leaked the Naughty List</b> online, and it's trending worldwide.","Several famous people are on it, and their lawyers are already calling.","Also, it looks like the leak came from Jingle's laptop. Again."],
+  opts:[
+   ["Apologise publicly and promise better data protection.","Your honest statement calms everyone down, and trust in Santa Inc. goes up. Jingle has to complete a 12-hour cybersecurity course.",{b:-5,m:5,d:5}],
+   ["Say the list is fake news.","Nobody believes you, because the list has Santa's signature on it. The lawyers will now be spending Christmas with you.",{b:-20,m:-5}],
+   ["Turn it into a marketing campaign: “It's not too late to be nice!”","Millions of children start behaving well. Good behaviour reaches an all-time high, and parents send thank-you letters.",{d:10,m:5,t:-1}]]},
+ {id:"last",stage:"Stage 7 · Last-mile delivery",from:"blitzen",subj:"Test run report",
+  msg:["Boss, Santa can't do his job. New apartment buildings have <b>no chimneys</b>, only heat pumps and intercoms with door codes.","During last night's test run, Santa got stuck in a ventilation system for two hours.","Customer complaints are going up."],
+  opts:[
+   ["Partner with building managers and collect all the intercom codes.","It takes a lot of phone calls, but it works. Santa now has a notebook with 40 million door codes. Security experts are nervous.",{t:-2,d:15}],
+   ["Leave all presents in parcel lockers and send each child a text message.","Efficient! But many children now think Santa works for a delivery company. The magic is fading a little.",{d:10,m:-5}],
+   ["Train Santa to fit through ventilation systems.","Santa goes on a strict diet of carrots. He is not happy. Mrs Claus is very happy.",{m:-15,d:5,t:-2}]]}
+];
+const RANDOM=[
+ {id:"reply",stage:"Unexpected event",from:"jingle",subj:"quick question",
+  msg:["Quick question: is it bad if I accidentally pressed <b>“Reply all”</b> on an email to 2 billion children?","The email just says “test test 123”. Asking for a friend."],
+  opts:[
+   ["Send a funny follow-up: “Sorry, our intern is still learning!”","The follow-up becomes the most liked email in history. Jingle is now internet-famous and impossible to work with.",{m:5,d:5}],
+   ["Pretend nothing happened.","2 billion children reply “???”. Your inbox crashes for a whole day.",{t:-1,d:-5}],
+   ["Make Jingle personally apologise to every child.","At 0.5 seconds per apology, Jingle will finish in the year 2058. Morale in the intern department drops.",{m:-10}]]},
+ {id:"consult",stage:"Unexpected event",from:"grinch",subj:"An exclusive offer for you",
+  msg:["Dear COO, congratulations on your new position!","We'd love to offer you our premium consulting package, <b>“Christmas Optimisation 3000”</b>. We guarantee 200% efficiency.","Only 50 million candy canes. Sign today!"],
+  opts:[
+   ["Sign the contract. 200% efficiency sounds amazing.","Their first recommendation is to “optimise” Christmas by removing Wednesdays. Their second is to cancel Christmas.",{b:-20,d:-5}],
+   ["Politely decline: “Thank you, but we'll manage.”","Grinch & Partners send you a sad emoji and a 40-page brochure. You recycle it.",{}],
+   ["Ask for a free trial first.","The free trial lasts exactly 4 minutes and costs 5 million candy canes. Read the small print next time.",{b:-5}]]},
+ {id:"podcast",stage:"Unexpected event",from:"santa",subj:"My new idea!!!",
+  msg:["I've had an idea. I want to start a <b>podcast</b>. It's called “Ho Ho Hustle”: leadership tips from the North Pole.","Can we discuss my vision this week? It's very important. 🎙️"],
+  opts:[
+   ["Block an hour in his calendar and listen to his vision.","Santa is delighted. The meeting lasts three hours and is mostly about cookies, but the whole team feels inspired.",{t:-1,m:10}],
+   ["Delegate the podcast to Jingle.","Episode 1 is four hours long and accidentally reveals next year's toy designs.",{d:-5,m:5}],
+   ["Tell him gently: “Maybe after Christmas?”","Santa sulks for two days. Productivity at the top drops, but the toys keep coming.",{m:-5}]]}
+];
+const GRINCH_BILL={id:"bill",stage:"Unexpected event",from:"grinch",subj:"Invoice #000001",
+  msg:["Dear Santa Inc., as per <b>clause 47b</b> of our agreement, the “zero-cost” wrapping paper comes with a monthly service fee of 25 million candy canes.","Also, the paper dissolves in snow. Merry Christmas! 💚"],
+  opts:[
+   ["Pay the fee. A contract is a contract.","Mrs Claus reads the invoice twice and then goes for a very long walk in the snow.",{b:-25}],
+   ["Call the lawyers and fight it.","The lawyers win, but it takes two days and they also charge for their time.",{b:-10,t:-2}],
+   ["Wrap everything again in old newspapers.","Another round of wrapping! The elves are tired, but the presents are safe.",{m:-10,t:-1,b:-5}]]};
+
+/* ================= Endings ================= */
+const END={
+ takeover:{e:"💚",t:"Hostile Takeover",p:"You ran out of money. Grinch & Partners buy Santa Claus Inc. for one candy cane. From next year, Christmas is a subscription service: $9.99 per month."},
+ resign:{e:"📱",t:"The Great Elf Resignation",p:"Elf morale hit zero. All 50,000 elves quit and launch their own startup, ElfTok. By New Year it's worth 3 billion. Nobody gets presents, but the elves are very happy."},
+ late:{e:"💘",t:"Christmas in February",p:"You ran out of time. The presents arrive on 14 February. Children are confused, but at least they get chocolate hearts as well."},
+ duck:{e:"🦆",t:"The Duck Christmas",p:"Every child in the world gets a rubber duck. Some cry, some laugh, and one duck becomes a celebrity with its own talk show."},
+ perfect:{e:"🌟",t:"Perfect Christmas",p:"Two billion presents, zero tears. Santa promotes you to Vice-Santa. Harold, the old COO, calls from Bali and asks for his job back."},
+ delays:{e:"🎁",t:"Christmas with Delays",p:"Most presents arrive on time, and the rest come on 27 December with a hand-written apology. Customer satisfaction: “okay-ish”."},
+ lite:{e:"🕯️",t:"Christmas Lite",p:"Only some children get their presents. Santa holds a press conference called “Lessons Learned” and promises a better year."}
+};
+
+/* ================= State ================= */
+const START={d:40,b:70,m:60,t:24};
+let S,queue,step,log,flags;
+const clamp=v=>Math.max(0,Math.min(100,v));
+const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const $=s=>document.querySelector(s);
+const el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!==undefined)e.innerHTML=h;return e};
+
+function newGame(){
+  S={...START};log=[];flags={};step=0;
+  const r=shuf(RANDOM).slice(0,2);
+  queue=[MAIN[0],MAIN[1],MAIN[2],r[0],MAIN[3],MAIN[4],r[1],MAIN[5],MAIN[6]];
+  $("#hud").hidden=false;drawHUD({});intro();
+}
+const DAY_COST=2;
+function drawHUD(delta){
+  const set=(k,val,max)=>{const m=$("#m_"+k);m.querySelector(".bar i").style.width=(val/max*100)+"%";m.classList.toggle("low",val/max<.25);
+    const f=m.querySelector(".fl");const dv=delta[k];if(dv){f.textContent=(dv>0?"+":"")+dv;f.className="fl "+(dv>0?"up":"dn");void f.offsetWidth}};
+  set("d",S.d,100);set("b",S.b,100);set("m",S.m,100);set("t",Math.max(0,S.t),24);
+  $("#daysLeft").textContent=Math.max(0,S.t);$("#dayN").textContent=Math.min(24,24-Math.max(0,S.t)+1);
+}
+function show(node){const v=$("#view");v.innerHTML="";const s=el("div","screen");s.append(...[].concat(node));v.appendChild(s);window.scrollTo({top:0,behavior:"smooth"})}
+
+/* ================= Screens ================= */
+function title(){
+  $("#hud").hidden=true;
+  const t=el("div","title",`<div class="lights"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="logo">🦌🛷</div><h1>North Pole<br>Logistics</h1><div class="tag">A CHRISTMAS SUPPLY CHAIN SIMULATOR</div>
+    <p class="sub">24 days. 2 billion presents. One very stressed new manager.</p>`);
+  const b=el("button","big","Start your first day ▶");b.onclick=()=>{haptic("medium");newGame()};
+  t.appendChild(b);show(t);
+}
+function intro(){
+  const c=el("div","card ribbon memo",`<div class="from">📧 <b>From:</b> Santa Claus, CEO<br><b>To:</b> you<br><b>Subject:</b> Congratulations on your promotion!</div>
+   <p>Ho ho ho! Great news: you are our new <b>Chief Operations Officer</b>. Harold, our last COO, resigned this morning and moved to Bali. You start now.</p>
+   <p>We have <b>24 days</b> to deliver <b>2 billion presents</b>. Every day something goes wrong somewhere in the supply chain, and the team will come to you for decisions.</p>
+   <p>Watch these four numbers. If any of them hits zero, Christmas is in serious trouble:</p>
+   <div class="legend"><div><b>🎁 Delivery</b>how many children get presents</div><div><b>💰 Budget</b>in candy canes</div><div><b>😊 Elf morale</b>happy elves work better</div><div><b>⏰ Time</b>days left to Christmas</div></div>
+   <p style="margin-top:12px">Don't panic. (I am panicking.)</p><div class="sig">Santa</div>`);
+  const b=el("button","big green","Open the team chat ▶");b.onclick=()=>{haptic();next()};
+  show([c,b]);
+}
+function next(){
+  if(step>=queue.length){finish();return}
+  const ev=queue[step];
+  // the Grinch invoice appears after quality control if the free paper was chosen
+  crisis(ev);
+}
+function crisis(ev){
+  const p=P[ev.from];
+  const st=el("div","stage"+(ev.stage.startsWith("Unexpected")?" red":""),(ev.stage.startsWith("Unexpected")?"⚡ ":"📦 ")+ev.stage);
+  const c=el("div","card",`<div class="msghead"><div class="av" style="background:${p.c}">${p.e}</div><div class="who"><b>${p.n}</b><span>${p.r}</span></div><div class="time">Day ${Math.min(24,24-Math.max(0,S.t)+1)}</div></div>
+    <div class="bubble"><div class="subj">${ev.subj}</div>${ev.msg.map(x=>`<p>${x}</p>`).join("")}</div>`);
+  const q=el("div","qlabel","What do you decide?");
+  const ch=el("div","choices");
+  shuf(ev.opts).forEach((o,i)=>{const b=el("button","ch",`<span class="k">${"ABC"[i]}</span><span>${o[0]}</span>`);b.onclick=()=>{haptic("medium");decide(ev,o)};ch.appendChild(b)});
+  show([st,c,q,ch]);
+}
+function decide(ev,o){
+  const [txt,out,eff,flag]=o;const delta={};
+  ["d","b","m"].forEach(k=>{if(eff[k]){S[k]=clamp(S[k]+eff[k]);delta[k]=eff[k]}});
+  const tCost=-(ev.stage.startsWith("Unexpected")?1:DAY_COST)+(eff.t||0);S.t+=tCost;delta.t=tCost;
+  if(flag)flags[flag]=true;
+  log.push(txt);
+  if(ev.id==="qc"&&flags.grinchPaper&&!flags.billQueued){flags.billQueued=true;queue.splice(step+1,0,GRINCH_BILL)}
+  step++;drawHUD(delta);
+  const good=(delta.d||0)+(delta.b||0)+(delta.m||0)>=0;haptic(good?"ok":"warning");
+  const names={d:"🎁 Delivery",b:"💰 Budget",m:"😊 Morale",t:"⏰ Days"};
+  const chips=Object.entries(delta).filter(([k,v])=>v).map(([k,v])=>`<span class="dl ${v>0?"up":"dn"}">${names[k]} ${v>0?"+":""}${v}</span>`).join("");
+  const c=el("div","card outcome",`<div class="stage gold" style="margin-bottom:10px">📋 Result</div><div>${out}</div><div class="deltas">${chips}</div>`);
+  let label="Next message ▶",fn=next;
+  if(S.b<=0){label="Uh-oh… ▶";fn=()=>ending("takeover")}
+  else if(S.m<=0){label="Uh-oh… ▶";fn=()=>ending("resign")}
+  else if(step>=queue.length){label="Christmas Eve ▶"}
+  const b=el("button","big",label);b.onclick=()=>{haptic();fn()};
+  show([c,b]);
+}
+function finish(){
+  let k;
+  if(S.t<0)k="late";
+  else if(S.d>=85&&S.m>=50&&S.b>=20)k="perfect";
+  else if(flags.ducks&&S.d<85)k="duck";
+  else if(S.d>=60)k="delays";
+  else k="lite";
+  ending(k);
+}
+function ending(k){
+  const E=END[k];const good=k==="perfect"||k==="delays";haptic(good?"ok":"error");
+  $("#hud").hidden=true;
+  const c=el("div","card ribbon ending",`<div class="em">${E.e}</div><div class="stage gold" style="margin:6px auto 0;display:inline-flex">ENDING</div><h2>${E.t}</h2><p>${E.p}</p>
+   <div class="kpis"><div class="kpi"><b>${S.d}%</b><span>🎁 presents delivered</span></div><div class="kpi"><b>${S.b}</b><span>💰 budget left</span></div>
+   <div class="kpi"><b>${S.m}</b><span>😊 elf morale</span></div><div class="kpi"><b>${Math.max(0,S.t)}</b><span>⏰ days to spare</span></div></div>
+   <div class="decisions"><b>Your decisions:</b><ol>${log.map(x=>`<li>${x}</li>`).join("")}</ol></div>`);
+  const sh=el("button","big green","📤 Share my result");sh.onclick=()=>share(E);
+  const again=el("button","big","🔁 Play again");again.onclick=()=>{haptic("medium");newGame()};
+  const tt=el("button","ghost","Back to the title screen");tt.onclick=title;
+  show([c,sh,again,tt]);
+  if(good)burstSnow();
+}
+function share(E){
+  const text=`🎄 North Pole Logistics\nI was COO of Santa Claus Inc.!\nEnding: ${E.e} ${E.t}\n🎁 Delivered: ${S.d}% · 💰 Budget: ${S.b} · 😊 Morale: ${S.m} · ⏰ Days left: ${Math.max(0,S.t)}`;
+  const url=location.href.split("#")[0];
+  const link="https://t.me/share/url?url="+encodeURIComponent(url)+"&text="+encodeURIComponent(text);
+  if(TG&&TG.openTelegramLink){try{TG.openTelegramLink(link);return}catch(e){}}
+  const done=()=>toast("Result copied! Paste it into a chat.");
+  if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(text).then(done,()=>window.open(link,"_blank"));else window.open(link,"_blank");
+}
+function toast(t){const x=$("#toast");x.textContent=t;x.classList.add("show");setTimeout(()=>x.classList.remove("show"),2200)}
+
+/* ================= Snow ================= */
+const cv=$("#snow"),cx=cv.getContext("2d");let W,H,flakes=[],boost=0;
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+function rs(){W=cv.width=innerWidth*devicePixelRatio;H=cv.height=innerHeight*devicePixelRatio;cv.style.width=innerWidth+"px";cv.style.height=innerHeight+"px"}
+addEventListener("resize",rs);rs();
+for(let i=0;i<70;i++)flakes.push({x:Math.random()*W,y:Math.random()*H,r:(Math.random()*2.2+.8)*devicePixelRatio,s:Math.random()*.6+.3,w:Math.random()*Math.PI*2});
+function burstSnow(){boost=180}
+function frame(){cx.clearRect(0,0,W,H);cx.fillStyle="rgba(255,255,255,.85)";
+  const sp=1+(boost>0?2.5:0);if(boost>0)boost--;
+  for(const f of flakes){f.y+=f.s*sp*devicePixelRatio;f.w+=.01;f.x+=Math.sin(f.w)*.4*devicePixelRatio;if(f.y>H){f.y=-5;f.x=Math.random()*W}
+    cx.beginPath();cx.arc(f.x,f.y,f.r,0,Math.PI*2);cx.fill()}
+  requestAnimationFrame(frame)}
+if(!reduce)frame();
+
+title();
+</script>
+</body>
+</html>
